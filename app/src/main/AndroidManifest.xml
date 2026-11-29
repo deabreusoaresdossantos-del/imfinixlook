@@ -113,6 +113,22 @@
             android:name=".IconPackActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".WallpaperLabActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CarouselActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".VisualSetsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".IdeasActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".LiquidClockProvider"
             android:exported="false"
@@ -233,6 +249,27 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Alca de borda flutuante para abrir apps com uma mao" />
         </service>
+
+        <receiver
+            android:name=".CarouselReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.imfinix.look.CAROUSEL_TICK" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".MonitorWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_monitor_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/monitor_widget_info" />
+        </receiver>
 
         <receiver
             android:name=".DailyWallpaperReceiver"

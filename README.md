@@ -19,6 +19,16 @@ Hub completo de personalização estilo Good Lock, feito para Infinix com XOS (A
 
 ## Changelog
 
+### 3.0.0
+- Redesign do frontend: design system central em `Ui.kt` (superfícies com profundidade, tipografia padronizada, botão de voltar em todas as telas, chaves e seletores com estados), diálogos no mesmo visual e nova tela inicial com categorias (Personalização, Experiência, Ferramentas), favoritos, busca, painel "Seu visual agora" e navegação inferior (Início, Personalizar, Ferramentas, Configurações)
+- Gestos laterais configuráveis: alça na direita, esquerda ou nas duas, com ação para toque e deslizes (voltar, início, recentes, notificações, ajustes rápidos, bloquear, captura de tela, menu de energia, lista de apps) via serviço de acessibilidade
+- Tema a partir de uma foto (cores extraídas no aparelho)
+- Meus Visuais: salvar, aplicar, exportar e importar combinações de configurações
+- Laboratório de Wallpaper: desfoque, escurecer, saturação, vinheta e duotone
+- Carrossel de Wallpapers: até 50 fotos trocando sozinhas (1 h, 6 h ou 24 h)
+- Widget Monitor do Aparelho: RAM, armazenamento e bateria
+- Mapa das 100 ideias: status real de cada ideia do PDF de pesquisa
+
 ### 2.2.1
 - Correção crítica: WRITE_SETTINGS e WRITE_SECURE_SETTINGS declarados no manifest (sem isso o pm grant do nível 3 falharia no aparelho)
 

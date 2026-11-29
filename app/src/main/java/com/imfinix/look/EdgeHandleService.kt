@@ -18,7 +18,7 @@ import android.view.WindowManager
 
 class EdgeHandleService : Service() {
 
-    private var handle: View? = null
+    private val handles = ArrayList<View>()
     private lateinit var wm: WindowManager
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -58,7 +58,16 @@ class EdgeHandleService : Service() {
     }
 
     private fun show() {
-        if (handle != null) return
+        if (handles.isNotEmpty()) return
+        val side = EdgeActions.prefs(this).getString("side", "right") ?: "right"
+        if (side == "right" || side == "both") addHandle("r")
+        if (side == "left" || side == "both") addHandle("l")
+        if (handles.isEmpty()) stopSelf()
+    }
+
+    /** side: "r" = alça na borda direita, "l" = alça na borda esquerda. */
+    private fun addHandle(side: String) {
+        val isLeft = side == "l"
         val v = View(this)
         val bg = GradientDrawable()
         bg.setColor(Ui.accent(this))
@@ -72,50 +81,57 @@ class EdgeHandleService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         )
-        params.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        params.gravity = (if (isLeft) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+        params.y = EdgeActions.prefs(this).getInt("y_$side", 0)
 
         var downY = 0f
         var downX = 0f
         var startY = 0
         var moved = false
-        var gestureDone = false
+        var done = false
+        val slop = Ui.dp(this, 6)
         v.setOnTouchListener { view, ev ->
+            val actionMode = (EdgeActions.prefs(this).getString("vmode", "move") ?: "move") == "action"
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downY = ev.rawY
                     downX = ev.rawX
                     startY = params.y
                     moved = false
-                    gestureDone = false
+                    done = false
                     view.animate().alpha(1f).setDuration(120).start()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dy = ev.rawY - downY
                     val dx = ev.rawX - downX
-                    if (Math.abs(dy) > 12) moved = true
-                    // Gestos com acessibilidade (se ativa): arrastar pra esquerda = voltar
-                    if (!gestureDone && dx < -Ui.dp(this, 56) && Math.abs(dx) > Math.abs(dy) * 1.4f) {
-                        if (ImfinixAccessibilityService.perform(1)) { // GLOBAL_ACTION_BACK
-                            gestureDone = true
-                            moved = true
-                            Ui.toast(this, "⬅️ Voltar")
-                        }
-                    } else if (!gestureDone) {
-                        params.y = (startY + dy).toInt()
-                        try {
-                            wm.updateViewLayout(view, params)
-                        } catch (_: Exception) {
+                    val dy = ev.rawY - downY
+                    if (Math.abs(dx) > slop || Math.abs(dy) > slop) moved = true
+                    val inward = if (isLeft) dx else -dx
+                    if (!done) {
+                        if (inward > Ui.dp(this, 56) && inward > Math.abs(dy) * 1.4f) {
+                            done = true
+                            EdgeActions.run(this, EdgeActions.get(this, side, "in"))
+                        } else if (actionMode) {
+                            if (Math.abs(dy) > Ui.dp(this, 48) && Math.abs(dy) > Math.abs(dx) * 1.4f) {
+                                done = true
+                                EdgeActions.run(this, EdgeActions.get(this, side, if (dy < 0) "up" else "down"))
+                            }
+                        } else {
+                            params.y = (startY + dy).toInt()
+                            try {
+                                wm.updateViewLayout(view, params)
+                            } catch (_: Exception) {
+                            }
                         }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     view.animate().alpha(0.65f).setDuration(200).start()
-                    if (!moved && !gestureDone) {
-                        val i = Intent(this, AppPickerActivity::class.java)
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(i)
+                    if (!moved && !done) {
+                        EdgeActions.run(this, EdgeActions.get(this, side, "tap"))
+                    } else if (moved && !done && !actionMode) {
+                        EdgeActions.prefs(this).edit().putInt("y_$side", params.y).apply()
                     }
                     true
                 }
@@ -126,20 +142,20 @@ class EdgeHandleService : Service() {
 
         try {
             wm.addView(v, params)
-            handle = v
+            handles.add(v)
         } catch (_: Exception) {
             stopSelf()
         }
     }
 
     override fun onDestroy() {
-        handle?.let {
+        for (h in handles) {
             try {
-                wm.removeView(it)
+                wm.removeView(h)
             } catch (_: Exception) {
             }
         }
-        handle = null
+        handles.clear()
         super.onDestroy()
     }
 
@@ -153,6 +169,11 @@ class EdgeHandleService : Service() {
 
         fun stop(c: android.content.Context) {
             c.stopService(Intent(c, EdgeHandleService::class.java))
+        }
+
+        fun restart(c: android.content.Context) {
+            stop(c)
+            start(c)
         }
     }
 }

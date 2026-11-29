@@ -40,7 +40,16 @@ object BackupManager {
     private fun now(): String =
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
 
-    private fun snapshot(c: Context): Pair<JSONObject, Int> {
+    /** Foto das configurações atuais como JSON (usada pelo backup e por Meus Visuais). */
+    fun snapshot(c: Context): JSONObject = snapshotPair(c).first
+
+    private fun countOf(root: JSONObject): Int {
+        var total = 0
+        PREFS_FILES.forEach { name -> total += root.optJSONObject(name)?.length() ?: 0 }
+        return total
+    }
+
+    private fun snapshotPair(c: Context): Pair<JSONObject, Int> {
         val root = JSONObject()
         var count = 0
 
@@ -87,6 +96,44 @@ object BackupManager {
         return Pair(root, count)
     }
 
+    /** true se o JSON é um backup/visual do ImfinixLook (usado por Meus Visuais). */
+    fun isValid(root: JSONObject): Boolean = validate(root) == null
+
+    /** Aplica uma foto de configurações. Devolve quantos ajustes foram gravados, ou -1 se não for do ImfinixLook. */
+    fun applySnapshot(c: Context, root: JSONObject): Int {
+        if (!isValid(root)) return -1
+        var count = 0
+        PREFS_FILES.forEach { name ->
+            val obj = root.optJSONObject(name) ?: return@forEach
+            val editor = c.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                when (val value = obj.opt(key)) {
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Double -> editor.putFloat(key, value.toFloat())
+                    is String -> editor.putString(key, value)
+                    is JSONObject -> {
+                        if (value.optString("__imfinix_type") == "string_set") {
+                            val array = value.optJSONArray("values") ?: JSONArray()
+                            val set = mutableSetOf<String>()
+                            for (i in 0 until array.length()) {
+                                val item = array.optString(i, "")
+                                if (item.isNotEmpty()) set.add(item)
+                            }
+                            editor.putStringSet(key, set)
+                        }
+                    }
+                }
+                count++
+            }
+            editor.apply()
+        }
+        return count
+    }
+
     private fun validate(root: JSONObject): String? {
         if (root.optString("_app") != "imfinixlook") {
             return "Esse arquivo não é um backup do ImfinixLook."
@@ -107,7 +154,7 @@ object BackupManager {
 
     fun export(c: Context): String {
         return try {
-            val (root, count) = snapshot(c)
+            val (root, count) = snapshotPair(c)
             val file = backupFile(c)
 
             file.parentFile?.mkdirs()
@@ -150,7 +197,7 @@ object BackupManager {
 
     fun writeToUri(c: Context, uri: Uri): String {
         return try {
-            val (root, count) = snapshot(c)
+            val (root, count) = snapshotPair(c)
 
             val output: OutputStream =
                 c.contentResolver.openOutputStream(uri)
@@ -218,7 +265,7 @@ object BackupManager {
         }
 
         // Guarda o estado atual antes de sobrescrever qualquer preferência.
-        val (before, _) = snapshot(c)
+        val before = snapshotPair(c).first
         safetyFile(c).writeText(before.toString(2))
 
         var restored = 0

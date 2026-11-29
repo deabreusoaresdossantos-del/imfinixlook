@@ -29,6 +29,14 @@ object Ui {
     val SUB = Color.parseColor("#9BA4B5")
     val GOOD = Color.parseColor("#34D399")
     val WARN = Color.parseColor("#FBBF24")
+    val ERROR = Color.parseColor("#F87171")
+    val SURFACE_HI = Color.parseColor("#1A2030")
+
+    // Escala tipográfica (sp) usada pelos componentes
+    const val T_DISPLAY = 26f
+    const val T_TITLE = 16f
+    const val T_BODY = 13f
+    const val T_META = 12f
 
     fun dp(c: Context, v: Float): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
     fun dp(c: Context, v: Int): Int = dp(c, v.toFloat())
@@ -63,7 +71,8 @@ object Ui {
             lg.setStroke(dp(c, 1), Color.argb(130, 255, 255, 255))
             return lg
         }
-        val g = roundRect(CARD, radiusDp, c)
+        val g = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(blend(Color.WHITE, CARD, 0.045f), CARD))
+        g.cornerRadius = dp(c, radiusDp).toFloat()
         g.setStroke(dp(c, 1), STROKE)
         return g
     }
@@ -90,9 +99,12 @@ object Ui {
         v.animate().alpha(1f).translationY(0f).setStartDelay((index * 45).toLong()).setDuration(280).start()
     }
 
-    fun root(a: Activity): LinearLayout {
+    fun root(a: Activity): LinearLayout = rootWithBottom(a, null)
+
+    /** Tela com rolagem e, opcionalmente, uma barra fixa embaixo (usada pela navegação inferior). */
+    fun rootWithBottom(a: Activity, bottom: View?): LinearLayout {
         a.window.statusBarColor = BG
-        a.window.navigationBarColor = BG
+        a.window.navigationBarColor = if (bottom != null) SURFACE else BG
         val scroll = ScrollView(a)
         if (Theme.liquid(a)) {
             scroll.background = GradientDrawable(
@@ -100,7 +112,10 @@ object Ui {
                 intArrayOf(blend(accent(a), BG, 0.32f), BG, blend(accent2(a), BG, 0.26f))
             )
         } else {
-            scroll.setBackgroundColor(BG)
+            scroll.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(blend(accent(a), BG, 0.14f), BG, BG)
+            )
         }
         scroll.isVerticalScrollBarEnabled = false
         val col = LinearLayout(a)
@@ -108,7 +123,16 @@ object Ui {
         val p = dp(a, 20)
         col.setPadding(p, dp(a, 20), p, dp(a, 36))
         scroll.addView(col)
-        a.setContentView(scroll)
+        if (bottom == null) {
+            a.setContentView(scroll)
+        } else {
+            val frame = LinearLayout(a)
+            frame.orientation = LinearLayout.VERTICAL
+            frame.setBackgroundColor(BG)
+            frame.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            frame.addView(bottom, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            a.setContentView(frame)
+        }
         return col
     }
 
@@ -153,7 +177,7 @@ object Ui {
         animIn(box, 0)
     }
 
-    private fun heroBg(c: Context, radiusDp: Float): android.graphics.drawable.Drawable {
+    fun heroBg(c: Context, radiusDp: Float): android.graphics.drawable.Drawable {
         val base = GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(blend(accent(c), Color.parseColor("#0B0E16"), 0.72f),
                 blend(accent2(c), Color.parseColor("#0B0E16"), 0.66f),
@@ -250,37 +274,58 @@ object Ui {
         return g
     }
 
-    fun header(col: LinearLayout, title: String, subtitle: String) {
+    fun header(col: LinearLayout, title: String, subtitle: String, showBack: Boolean = true) {
         val c = col.context
+        val row = LinearLayout(c)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val rlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        rlp.bottomMargin = dp(c, 18)
+        row.layoutParams = rlp
+
+        val act = if (showBack) c as? Activity else null
+        if (act != null) {
+            row.addView(iconButton(c, "‹", "Voltar") { act.finish() })
+        }
+
+        val texts = LinearLayout(c)
+        texts.orientation = LinearLayout.VERTICAL
+        val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        if (act != null) tlp.leftMargin = dp(c, 14)
+        texts.layoutParams = tlp
+
         val t = TextView(c)
         t.text = title
-        t.textSize = 28f
+        t.textSize = T_DISPLAY
         t.setTextColor(TEXT)
         t.typeface = Typeface.DEFAULT_BOLD
-        col.addView(t)
+        t.letterSpacing = -0.01f
+        texts.addView(t)
+
         val s = TextView(c)
         s.text = subtitle
-        s.textSize = 14f
+        s.textSize = T_BODY
         s.setTextColor(SUB)
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = dp(c, 4)
-        lp.bottomMargin = dp(c, 18)
-        s.layoutParams = lp
-        col.addView(s)
-        animIn(t, 0)
-        animIn(s, 1)
+        val slp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        slp.topMargin = dp(c, 3)
+        s.layoutParams = slp
+        texts.addView(s)
+
+        row.addView(texts)
+        col.addView(row)
+        animIn(row, 0)
     }
 
     fun section(col: LinearLayout, name: String) {
         val c = col.context
         val s = TextView(c)
         s.text = name.uppercase()
-        s.textSize = 12f
+        s.textSize = 11f
         s.setTextColor(accent(c))
         s.typeface = Typeface.DEFAULT_BOLD
-        s.letterSpacing = 0.14f
+        s.letterSpacing = 0.16f
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = dp(c, 14)
+        lp.topMargin = dp(c, 20)
         lp.bottomMargin = dp(c, 10)
         s.layoutParams = lp
         col.addView(s)
@@ -294,6 +339,7 @@ object Ui {
         val bg = GradientDrawable()
         bg.setColor(blend(accent(c), CARD, 0.22f))
         bg.cornerRadius = dp(c, 14).toFloat()
+        bg.setStroke(dp(c, 1), blend(accent(c), CARD, 0.40f))
         chip.background = bg
         val lp = LinearLayout.LayoutParams(dp(c, 44), dp(c, 44))
         chip.layoutParams = lp
@@ -517,12 +563,10 @@ object Ui {
 
         val sw = Switch(c)
         sw.isChecked = checked
-        sw.thumbTintList = ColorStateList.valueOf(if (checked) accent(c) else SUB)
-        sw.trackTintList = ColorStateList.valueOf(blend(accent(c), CARD, 0.35f))
-        sw.setOnCheckedChangeListener { _, isChecked ->
-            sw.thumbTintList = ColorStateList.valueOf(if (isChecked) accent(c) else SUB)
-            onToggle(isChecked)
-        }
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        sw.thumbTintList = ColorStateList(states, intArrayOf(accent(c), SUB))
+        sw.trackTintList = ColorStateList(states, intArrayOf(blend(accent(c), CARD, 0.45f), blend(SUB, CARD, 0.25f)))
+        sw.setOnCheckedChangeListener { _, isChecked -> onToggle(isChecked) }
         box.addView(sw)
         col.addView(box)
         return sw
@@ -555,8 +599,10 @@ object Ui {
             chip.gravity = Gravity.CENTER
             val bg = cardBg(c, 12f)
             if (i == selected) {
+                if (!Theme.liquid(c)) bg.setColor(blend(accent(c), CARD, 0.20f))
                 bg.setStroke(dp(c, 2), accent(c))
                 chip.setTextColor(accent(c))
+                chip.typeface = Typeface.DEFAULT_BOLD
             } else {
                 chip.setTextColor(SUB)
             }
@@ -568,6 +614,170 @@ object Ui {
             row.addView(chip)
         }
         col.addView(row)
+    }
+
+    /** Botão quadrado pequeno (ex.: voltar, configurações). */
+    fun iconButton(c: Context, glyph: String, desc: String, onClick: () -> Unit): TextView {
+        val b = TextView(c)
+        b.text = glyph
+        b.textSize = 22f
+        b.gravity = Gravity.CENTER
+        b.setTextColor(TEXT)
+        b.contentDescription = desc
+        b.background = cardBg(c, 14f)
+        b.layoutParams = LinearLayout.LayoutParams(dp(c, 42), dp(c, 42))
+        pressable(b, onClick)
+        return b
+    }
+
+    /** Etiqueta pequena e arredondada (estado de um recurso, categoria). */
+    fun pill(c: Context, text: String, color: Int): TextView {
+        val t = TextView(c)
+        t.text = text
+        t.textSize = 10.5f
+        t.typeface = Typeface.DEFAULT_BOLD
+        t.setTextColor(color)
+        val bg = GradientDrawable()
+        bg.setColor(blend(color, BG, 0.16f))
+        bg.cornerRadius = dp(c, 20).toFloat()
+        bg.setStroke(dp(c, 1), blend(color, BG, 0.38f))
+        t.background = bg
+        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3))
+        return t
+    }
+
+    /** Campo de busca no estilo do app. onChange recebe o texto a cada alteração. */
+    fun searchBox(col: LinearLayout, hint: String, onChange: (String) -> Unit): android.widget.EditText {
+        val c = col.context
+        val e = android.widget.EditText(c)
+        e.hint = hint
+        e.textSize = 14f
+        e.setTextColor(TEXT)
+        e.setHintTextColor(SUB)
+        e.isSingleLine = true
+        e.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        e.background = cardBg(c, 16f)
+        e.setPadding(dp(c, 16), 0, dp(c, 16), 0)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 48))
+        lp.bottomMargin = dp(c, 12)
+        e.layoutParams = lp
+        e.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                onChange(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        col.addView(e)
+        return e
+    }
+
+    /** Linha de módulo: ícone, nome, descrição, estado real (opcional) e estrela de favorito. */
+    fun moduleRow(
+        col: LinearLayout, emoji: String, title: String, desc: String, tint: Int,
+        status: String?, favorite: Boolean, onClick: () -> Unit, onFavorite: () -> Unit
+    ): View {
+        val c = col.context
+        val box = LinearLayout(c)
+        box.orientation = LinearLayout.HORIZONTAL
+        box.gravity = Gravity.CENTER_VERTICAL
+        box.background = cardBg(c, 20f)
+        val pad = dp(c, 14)
+        box.setPadding(pad, pad, dp(c, 6), pad)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(c, 10)
+        box.layoutParams = lp
+
+        box.addView(tintedChip(c, emoji, tint))
+
+        val texts = LinearLayout(c)
+        texts.orientation = LinearLayout.VERTICAL
+        val tlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        tlp.leftMargin = dp(c, 14)
+        texts.layoutParams = tlp
+
+        val titleRow = LinearLayout(c)
+        titleRow.orientation = LinearLayout.HORIZONTAL
+        titleRow.gravity = Gravity.CENTER_VERTICAL
+        val t = TextView(c)
+        t.text = title
+        t.textSize = 15f
+        t.setTextColor(TEXT)
+        t.typeface = Typeface.DEFAULT_BOLD
+        t.maxLines = 1
+        t.ellipsize = android.text.TextUtils.TruncateAt.END
+        titleRow.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (status != null) {
+            val pill = pill(c, status, accent(c))
+            val plp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            plp.leftMargin = dp(c, 8)
+            titleRow.addView(pill, plp)
+        }
+        texts.addView(titleRow)
+
+        val d = TextView(c)
+        d.text = desc
+        d.textSize = T_META
+        d.setTextColor(SUB)
+        val dlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlp.topMargin = dp(c, 2)
+        d.layoutParams = dlp
+        texts.addView(d)
+        box.addView(texts)
+
+        val star = TextView(c)
+        star.text = if (favorite) "★" else "☆"
+        star.textSize = 22f
+        star.gravity = Gravity.CENTER
+        star.setTextColor(if (favorite) WARN else SUB)
+        star.contentDescription = if (favorite) "Remover dos favoritos" else "Adicionar aos favoritos"
+        star.layoutParams = LinearLayout.LayoutParams(dp(c, 44), dp(c, 44))
+        star.setOnClickListener { onFavorite() }
+        box.addView(star)
+
+        pressable(box, onClick)
+        col.addView(box)
+        return box
+    }
+
+    /** Barra de navegação inferior. items = (ícone, nome). */
+    fun bottomNav(c: Context, items: List<Pair<String, String>>, selected: Int, onPick: (Int) -> Unit): View {
+        val bar = LinearLayout(c)
+        bar.orientation = LinearLayout.HORIZONTAL
+        val bg = GradientDrawable()
+        bg.setColor(SURFACE)
+        bg.setStroke(dp(c, 1), STROKE)
+        bar.background = bg
+        bar.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8))
+        bar.elevation = dp(c, 8).toFloat()
+        items.forEachIndexed { i, item ->
+            val cell = LinearLayout(c)
+            cell.orientation = LinearLayout.VERTICAL
+            cell.gravity = Gravity.CENTER
+            cell.setPadding(0, dp(c, 6), 0, dp(c, 6))
+            cell.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            if (i == selected) {
+                val sel = GradientDrawable()
+                sel.setColor(blend(accent(c), SURFACE, 0.18f))
+                sel.cornerRadius = dp(c, 16).toFloat()
+                cell.background = sel
+            }
+            val ic = TextView(c)
+            ic.text = item.first
+            ic.textSize = 20f
+            ic.gravity = Gravity.CENTER
+            cell.addView(ic)
+            val lb = TextView(c)
+            lb.text = item.second
+            lb.textSize = 11f
+            lb.gravity = Gravity.CENTER
+            lb.setTextColor(if (i == selected) accent(c) else SUB)
+            if (i == selected) lb.typeface = Typeface.DEFAULT_BOLD
+            cell.addView(lb)
+            cell.setOnClickListener { if (i != selected) onPick(i) }
+            bar.addView(cell)
+        }
+        return bar
     }
 
     fun toast(c: Context, msg: String) = Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()

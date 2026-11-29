@@ -22,9 +22,35 @@ object Theme {
     private const val PREFS = "imfinix_theme"
     private const val KEY = "palette"
 
+    /** Tema criado a partir de uma foto: as duas cores vão dentro do próprio id ("foto-AARRGGBB-AARRGGBB"). */
+    const val PHOTO_PREFIX = "foto-"
+
+    fun photoPalette(a: Int, b: Int): Palette {
+        val id = PHOTO_PREFIX + String.format("%08X", a) + "-" + String.format("%08X", b)
+        return Palette(id, "Da sua foto", "📷", a, b)
+    }
+
+    private fun parsePhoto(id: String): Palette? {
+        if (!id.startsWith(PHOTO_PREFIX)) return null
+        val parts = id.removePrefix(PHOTO_PREFIX).split("-")
+        if (parts.size != 2) return null
+        return try {
+            val a = java.lang.Long.parseLong(parts[0], 16).toInt()
+            val b = java.lang.Long.parseLong(parts[1], 16).toInt()
+            photoPalette(a, b)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     fun current(c: Context): Palette {
-        val id = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "indigo")
+        val id = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "indigo") ?: "indigo"
+        parsePhoto(id)?.let { return it }
         return palettes.firstOrNull { it.id == id } ?: palettes[0]
+    }
+
+    fun setPhotoPalette(c: Context, a: Int, b: Int) {
+        set(c, photoPalette(a, b).id)
     }
 
     fun set(c: Context, id: String) {

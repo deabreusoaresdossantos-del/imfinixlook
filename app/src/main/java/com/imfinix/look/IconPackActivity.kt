@@ -86,6 +86,7 @@ class IconPackActivity : Activity() {
         Ui.button(col, "📅 Relógio largo Liquid (4x2)", primary = false) { pinWidget(LiquidWideProvider::class.java) }
         Ui.button(col, "🔋 Bateria Liquid", primary = false) { pinWidget(LiquidBatteryProvider::class.java) }
         Ui.button(col, "🧩 Atalhos Liquid (câmera, ajustes, telefone, web)", primary = false) { pinWidget(LiquidDockProvider::class.java) }
+        Ui.button(col, "📊 Monitor do aparelho (RAM, armazenamento, bateria)", primary = false) { pinWidget(MonitorWidgetProvider::class.java) }
         Ui.note(col, "Widgets não conseguem desfocar o que está atrás deles sem root: o efeito é vidro simulado com brilho, borda e translucidez. Ficam melhores sobre wallpaper colorido, como o Mesh ou Orbes de Vidro.")
 
         Ui.section(col, "Ícones de vidro")
