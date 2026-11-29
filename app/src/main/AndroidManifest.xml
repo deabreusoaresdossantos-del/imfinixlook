@@ -11,7 +11,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
-    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+    <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="false" />
 
     <queries>
         <intent>
@@ -37,23 +39,80 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".WallpapersActivity" android:exported="false" />
-        <activity android:name=".LockScreenActivity" android:exported="false" />
-        <activity android:name=".ClockStylesActivity" android:exported="false" />
-        <activity android:name=".AmbientClockActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".ThemesActivity" android:exported="false" />
-        <activity android:name=".QuickSettingsActivity" android:exported="false" />
-        <activity android:name=".QuickPanelActivity" android:exported="false" />
-        <activity android:name=".SoundProfilesActivity" android:exported="false" />
-        <activity android:name=".GesturesActivity" android:exported="false" />
-        <activity android:name=".AppPickerActivity" android:exported="false" />
-        <activity android:name=".NotificationHistoryActivity" android:exported="false" />
-        <activity android:name=".TipsActivity" android:exported="false" />
-        <activity android:name=".AboutActivity" android:exported="false" />
-        <activity android:name=".ControleTotalActivity" android:exported="false" />
-        <activity android:name=".AiChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".DepthActivity" android:exported="false" />
-        <activity android:name=".IconPackActivity" android:exported="false" />
+        <activity
+            android:name=".WallpapersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".LockScreenActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ClockStylesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AmbientClockActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ThemesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".QuickSettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".QuickPanelActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SoundProfilesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".GesturesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AppPickerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NotificationHistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".TipsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ControlCenterActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ControleTotalActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AiChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".DepthActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".IconPackActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".LiquidClockProvider"
             android:exported="false"
@@ -101,7 +160,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/liquid_dock_info" />
         </receiver>
-
 
         <service
             android:name=".DepthWallpaperService"
@@ -243,5 +301,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock_widget_analog_info" />
         </receiver>
+
     </application>
 </manifest>

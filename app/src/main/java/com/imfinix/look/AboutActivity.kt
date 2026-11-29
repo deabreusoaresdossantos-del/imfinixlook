@@ -19,7 +19,7 @@ class AboutActivity : Activity() {
         Ui.card(col, "🐙", "Código aberto no GitHub", "Veja o código, acompanhe atualizações e baixe novas versões", 2) {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/deabreusoaresdossantos-del/imfinixlook")))
         }
-        Ui.card(col, "📦", "Versão 2.9.1", "Package com.imfinix.look • minSdk 26 • targetSdk 34", 3) {}
+        Ui.card(col, "📦", "Versão 2.9.2", "Package com.imfinix.look • minSdk 26 • targetSdk 34", 3) {}
         Ui.card(col, "📜", "Licença MIT", "Use, estude e modifique à vontade", 4) {}
 
         Ui.section(col, "Suas configurações")
