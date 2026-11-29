@@ -45,9 +45,9 @@ class MainActivity : Activity() {
         Ui.hero(col, "$greeting! Vamos deixar seu Infinix com a sua cara", "ImfinixLook 2.9 - visual novo, fundação reforçada", "✨")
 
         val prefs = getSharedPreferences("imfinix_state", MODE_PRIVATE)
-        if (!prefs.getBoolean("seen_v29", false)) {
-            Ui.card(col, "🎉", "Novidades da versão 2.9", "Visual renovado: capa com brilho, cartões com cor própria por módulo e 3 temas novos (Oceano, Aurora, Café). Fundação reforçada: relatório de erro automático e backup/restauração das suas configurações (em Sobre).") {
-                prefs.edit().putBoolean("seen_v29", true).apply()
+        if (!prefs.getBoolean("seen_v291", false)) {
+            Ui.card(col, "🎉", "Novidades da versão 2.9.1", "Backup ficou mais completo: agora inclui os gestos de borda e guarda a data em que foi feito. E continua sem salvar suas chaves de IA.") {
+                prefs.edit().putBoolean("seen_v291", true).apply()
                 recreate()
             }
         }
