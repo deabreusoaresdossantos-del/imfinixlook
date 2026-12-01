@@ -8,6 +8,7 @@ object Theme {
     data class Palette(val id: String, val name: String, val emoji: String, val a: Int, val b: Int)
 
     val palettes = listOf(
+        Palette("rock", "Vinil & Café", "🎸", Color.parseColor("#E8632B"), Color.parseColor("#F4A259")),
         Palette("indigo", "Índigo", "💠", Color.parseColor("#6C8CFF"), Color.parseColor("#9D6CFF")),
         Palette("esmeralda", "Esmeralda", "🌿", Color.parseColor("#34D399"), Color.parseColor("#22D3EE")),
         Palette("ambar", "Âmbar", "🌅", Color.parseColor("#FBBF24"), Color.parseColor("#F97316")),
@@ -44,7 +45,7 @@ object Theme {
     }
 
     fun current(c: Context): Palette {
-        val id = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "indigo") ?: "indigo"
+        val id = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "rock") ?: "rock"
         parsePhoto(id)?.let { return it }
         return palettes.firstOrNull { it.id == id } ?: palettes[0]
     }

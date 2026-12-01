@@ -126,6 +126,37 @@ class MainActivity : Activity() {
         tab = savedInstanceState?.getInt("tab", 0) ?: 0
         paletteAtBuild = Theme.current(this).id
         build(false)
+        if (savedInstanceState == null) stageSplash()
+    }
+
+    /** Splash com luz de palco: um holofote âmbar acende no topo e apaga devagar. */
+    private fun stageSplash() {
+        val v = android.view.View(this)
+        val light = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                android.graphics.Color.argb(235, 244, 162, 89),
+                android.graphics.Color.argb(160, 232, 99, 43),
+                android.graphics.Color.argb(0, 42, 29, 21)
+            )
+        )
+        light.gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+        light.gradientRadius = Ui.dp(this, 340).toFloat()
+        light.setGradientCenter(0.5f, 0.12f)
+        v.background = light
+        val deco = window.decorView as android.view.ViewGroup
+        deco.addView(
+            v,
+            android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        v.postDelayed({
+            v.animate().alpha(0f).setDuration(650).withEndAction {
+                deco.removeView(v)
+            }.start()
+        }, 420)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -152,6 +183,15 @@ class MainActivity : Activity() {
             build(false)
         }
         val col = Ui.rootWithBottom(this, nav)
+        if (!keepScroll) {
+            // troca de aba: conteúdo desliza de baixo pra cima com fade (movimento suave)
+            col.alpha = 0f
+            col.translationY = Ui.dp(this, 22).toFloat()
+            col.animate().alpha(1f).translationY(0f)
+                .setDuration(260)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .start()
+        }
         scroll = col.parent as? ScrollView
         when (tab) {
             0 -> buildHome(col)
@@ -188,13 +228,13 @@ class MainActivity : Activity() {
         heroPanel(col)
 
         val prefs = getSharedPreferences("imfinix_state", MODE_PRIVATE)
-        if (!prefs.getBoolean("seen_v30", false)) {
+        if (!prefs.getBoolean("seen_v31", false)) {
             Ui.card(
-                col, "🎉", "Novidades da versão 3.0",
-                "Início com categorias, favoritos e busca; gestos laterais configuráveis; tema a partir de foto; Meus Visuais; filtros e carrossel de wallpapers; widget monitor.",
+                col, "🎉", "Novidades da versão 3.1",
+                "Cara nova de rock bar: cores vinil & café, fontes de pôster de show, botões pílula, navegação em cápsula com bolha de vidro, splash com luz de palco e backup automático no wi-fi.",
                 -1
             ) {
-                prefs.edit().putBoolean("seen_v30", true).apply()
+                prefs.edit().putBoolean("seen_v31", true).apply()
                 build(true)
             }
         }

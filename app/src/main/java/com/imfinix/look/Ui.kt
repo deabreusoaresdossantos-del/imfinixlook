@@ -21,22 +21,39 @@ import android.widget.Toast
 data class ModuleItem(val emoji: String, val title: String, val desc: String, val tint: Int)
 
 object Ui {
-    val BG = Color.parseColor("#07090F")
-    val SURFACE = Color.parseColor("#10141D")
-    val CARD = Color.parseColor("#151A26")
-    val STROKE = Color.parseColor("#26FFFFFF")
-    val TEXT = Color.parseColor("#F4F6FB")
-    val SUB = Color.parseColor("#9BA4B5")
+    // Paleta base "vinil & café" (rock bar: couro, âmbar, madeira)
+    val BG = Color.parseColor("#2A1D15")
+    val SURFACE = Color.parseColor("#1E1510")
+    val CARD = Color.parseColor("#151210")
+    val STROKE = Color.parseColor("#26E8DCC4")
+    val TEXT = Color.parseColor("#E8DCC4")
+    val SUB = Color.parseColor("#A89880")
     val GOOD = Color.parseColor("#34D399")
     val WARN = Color.parseColor("#FBBF24")
     val ERROR = Color.parseColor("#F87171")
-    val SURFACE_HI = Color.parseColor("#1A2030")
+    val SURFACE_HI = Color.parseColor("#2E211A")
 
     // Escala tipográfica (sp) usada pelos componentes
     const val T_DISPLAY = 26f
     const val T_TITLE = 16f
     const val T_BODY = 13f
     const val T_META = 12f
+
+    // Bebas Neue (títulos, clima de pôster de show). Inter é a fonte padrão via tema.
+    private var fontDisplay: Typeface? = null
+    private var fontDisplayTried = false
+
+    fun typeDisplay(c: Context): Typeface? {
+        if (!fontDisplayTried) {
+            fontDisplayTried = true
+            fontDisplay = try {
+                c.resources.getFont(R.font.bebas)
+            } catch (e: Exception) {
+                null
+            }
+        }
+        return fontDisplay
+    }
 
     fun dp(c: Context, v: Float): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
     fun dp(c: Context, v: Int): Int = dp(c, v.toFloat())
@@ -64,7 +81,7 @@ object Ui {
         return g
     }
 
-    fun cardBg(c: Context, radiusDp: Float = 20f): GradientDrawable {
+    fun cardBg(c: Context, radiusDp: Float = 24f): GradientDrawable {
         if (Theme.liquid(c)) {
             val lg = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.argb(78, 255, 255, 255), Color.argb(20, 255, 255, 255)))
             lg.cornerRadius = dp(c, radiusDp).toFloat()
@@ -81,7 +98,7 @@ object Ui {
         v.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(120).start()
+                    view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(140).start()
                     view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                 }
                 android.view.MotionEvent.ACTION_UP ->
@@ -104,7 +121,7 @@ object Ui {
     /** Tela com rolagem e, opcionalmente, uma barra fixa embaixo (usada pela navegação inferior). */
     fun rootWithBottom(a: Activity, bottom: View?): LinearLayout {
         a.window.statusBarColor = BG
-        a.window.navigationBarColor = if (bottom != null) SURFACE else BG
+        a.window.navigationBarColor = BG
         val scroll = ScrollView(a)
         if (Theme.liquid(a)) {
             scroll.background = GradientDrawable(
@@ -157,8 +174,8 @@ object Ui {
         t.text = title
         t.textSize = 27f
         t.setTextColor(Color.WHITE)
-        t.typeface = Typeface.DEFAULT_BOLD
-        t.letterSpacing = 0.01f
+        t.typeface = typeDisplay(c) ?: Typeface.DEFAULT_BOLD
+        t.letterSpacing = 0.04f
         val tlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         tlp.topMargin = dp(c, 12)
         t.layoutParams = tlp
@@ -167,7 +184,7 @@ object Ui {
         val s = TextView(c)
         s.text = subtitle
         s.textSize = 14f
-        s.setTextColor(Color.parseColor("#E6E9F5"))
+        s.setTextColor(Color.parseColor("#F2E7D0"))
         val slp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         slp.topMargin = dp(c, 6)
         s.layoutParams = slp
@@ -298,8 +315,8 @@ object Ui {
         t.text = title
         t.textSize = T_DISPLAY
         t.setTextColor(TEXT)
-        t.typeface = Typeface.DEFAULT_BOLD
-        t.letterSpacing = -0.01f
+        t.typeface = typeDisplay(c) ?: Typeface.DEFAULT_BOLD
+        t.letterSpacing = 0.02f
         texts.addView(t)
 
         val s = TextView(c)
@@ -320,10 +337,10 @@ object Ui {
         val c = col.context
         val s = TextView(c)
         s.text = name.uppercase()
-        s.textSize = 11f
+        s.textSize = 12f
         s.setTextColor(accent(c))
-        s.typeface = Typeface.DEFAULT_BOLD
-        s.letterSpacing = 0.16f
+        s.typeface = typeDisplay(c) ?: Typeface.DEFAULT_BOLD
+        s.letterSpacing = 0.18f
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = dp(c, 20)
         lp.bottomMargin = dp(c, 10)
@@ -352,6 +369,7 @@ object Ui {
         box.orientation = LinearLayout.HORIZONTAL
         box.gravity = Gravity.CENTER_VERTICAL
         box.background = cardBg(c)
+        box.elevation = dp(c, 5).toFloat()
         val pad = dp(c, 16)
         box.setPadding(pad, pad, pad, pad)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -463,10 +481,10 @@ object Ui {
         b.typeface = Typeface.DEFAULT_BOLD
         b.gravity = Gravity.CENTER
         if (primary) {
-            b.background = gradient(c, 16f)
+            b.background = gradient(c, 26f)
             b.setTextColor(Color.WHITE)
         } else {
-            b.background = cardBg(c, 16f)
+            b.background = cardBg(c, 26f)
             b.setTextColor(accent(c))
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 50))
@@ -646,18 +664,21 @@ object Ui {
         return t
     }
 
-    /** Campo de busca no estilo do app. onChange recebe o texto a cada alteração. */
+    /** Campo de busca em cápsula creme. onChange recebe o texto a cada alteração. */
     fun searchBox(col: LinearLayout, hint: String, onChange: (String) -> Unit): android.widget.EditText {
         val c = col.context
         val e = android.widget.EditText(c)
         e.hint = hint
         e.textSize = 14f
-        e.setTextColor(TEXT)
-        e.setHintTextColor(SUB)
+        e.setTextColor(Color.parseColor("#2A1D15"))
+        e.setHintTextColor(Color.parseColor("#7A6A58"))
         e.isSingleLine = true
         e.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-        e.background = cardBg(c, 16f)
-        e.setPadding(dp(c, 16), 0, dp(c, 16), 0)
+        val cream = GradientDrawable()
+        cream.setColor(Color.parseColor("#E8DCC4"))
+        cream.cornerRadius = dp(c, 26).toFloat()
+        e.background = cream
+        e.setPadding(dp(c, 18), 0, dp(c, 18), 0)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 48))
         lp.bottomMargin = dp(c, 12)
         e.layoutParams = lp
@@ -741,15 +762,68 @@ object Ui {
     }
 
     /** Barra de navegação inferior. items = (ícone, nome). */
+    /** Anel especular da bolha: o brilho nasce transparente, sobe até o ponto de luz no canto superior esquerdo e desce (fade angular). */
+    private class SpecularRing(c: Context) : android.graphics.drawable.Drawable() {
+        private val radius = dp(c, 999).toFloat()
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = dp(c, 1.5f).toFloat()
+        }
+        override fun onBoundsChange(b: android.graphics.Rect) {
+            val sweep = android.graphics.SweepGradient(
+                b.centerX().toFloat(), b.centerY().toFloat(),
+                intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0xC0FFFFFF.toInt(), 0x33FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.52f, 0.62f, 0.70f, 0.80f)
+            )
+            paint.shader = sweep
+        }
+        override fun draw(canvas: android.graphics.Canvas) {
+            canvas.drawRoundRect(android.graphics.RectF(bounds), radius, radius, paint)
+        }
+        override fun setAlpha(a: Int) { paint.alpha = a }
+        override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+        @Deprecated("deprecated", ReplaceWith("android.graphics.PixelFormat.TRANSLUCENT"))
+        override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** Bolha "liquid glass" do item ativo: vidro em degradê + anel especular + reflexo no canto. */
+    private fun navBubble(c: Context): android.graphics.drawable.Drawable {
+        val glass = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.argb(110, 255, 255, 255), Color.argb(28, 255, 255, 255))
+        )
+        glass.cornerRadius = dp(c, 999).toFloat()
+        val glint = GradientDrawable()
+        glint.shape = GradientDrawable.OVAL
+        glint.gradientType = GradientDrawable.RADIAL_GRADIENT
+        glint.colors = intArrayOf(Color.argb(160, 255, 255, 255), Color.argb(0, 255, 255, 255))
+        glint.gradientRadius = dp(c, 14).toFloat()
+        val layers = android.graphics.drawable.LayerDrawable(arrayOf(glass, SpecularRing(c), glint))
+        layers.setLayerSize(2, dp(c, 26), dp(c, 18))
+        layers.setLayerGravity(2, Gravity.TOP or Gravity.START)
+        return layers
+    }
+
+    /** Barra inferior: cápsula flutuante escura; o item ativo ganha a bolha liquid glass com queda de gota d'água. */
     fun bottomNav(c: Context, items: List<Pair<String, String>>, selected: Int, onPick: (Int) -> Unit): View {
+        val wrap = android.widget.FrameLayout(c)
         val bar = LinearLayout(c)
         bar.orientation = LinearLayout.HORIZONTAL
         val bg = GradientDrawable()
-        bg.setColor(SURFACE)
+        bg.setColor(CARD)
+        bg.cornerRadius = dp(c, 999).toFloat()
         bg.setStroke(dp(c, 1), STROKE)
         bar.background = bg
-        bar.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8))
-        bar.elevation = dp(c, 8).toFloat()
+        bar.setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8))
+        bar.elevation = dp(c, 10).toFloat()
+        val wlp = android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val m = dp(c, 14)
+        wlp.leftMargin = m
+        wlp.rightMargin = m
+        wlp.topMargin = dp(c, 4)
+        wlp.bottomMargin = dp(c, 14)
+        bar.layoutParams = wlp
+        wrap.addView(bar)
         items.forEachIndexed { i, item ->
             val cell = LinearLayout(c)
             cell.orientation = LinearLayout.VERTICAL
@@ -757,10 +831,15 @@ object Ui {
             cell.setPadding(0, dp(c, 6), 0, dp(c, 6))
             cell.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             if (i == selected) {
-                val sel = GradientDrawable()
-                sel.setColor(blend(accent(c), SURFACE, 0.18f))
-                sel.cornerRadius = dp(c, 16).toFloat()
-                cell.background = sel
+                cell.background = navBubble(c)
+                // gota d'água: a bolha nasce pequena e transparente e cai no lugar
+                cell.scaleX = 0.5f
+                cell.scaleY = 0.5f
+                cell.alpha = 0f
+                cell.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                    .setDuration(300)
+                    .setInterpolator(OvershootInterpolator(1.5f))
+                    .start()
             }
             val ic = TextView(c)
             ic.text = item.first
@@ -777,7 +856,7 @@ object Ui {
             cell.setOnClickListener { if (i != selected) onPick(i) }
             bar.addView(cell)
         }
-        return bar
+        return wrap
     }
 
     fun toast(c: Context, msg: String) = Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()

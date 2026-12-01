@@ -1,6 +1,11 @@
 package com.imfinix.look
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Bundle
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -12,6 +17,40 @@ class ImfinixApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLogger.install(this)
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, s: Bundle?) {
+                // telas deslizam de baixo pra cima ao abrir
+                a.overridePendingTransition(R.anim.slide_in_up, R.anim.fade_out)
+            }
+            override fun onActivityResumed(a: Activity) {
+                maybeAutoBackup(a)
+            }
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+    }
+
+    /** Backup automático "turnê": uma vez por dia, só no wi-fi, sem incomodar. */
+    private fun maybeAutoBackup(a: Activity) {
+        if (a !is MainActivity) return
+        val prefs = a.getSharedPreferences("imfinix_state", Context.MODE_PRIVATE)
+        val last = prefs.getLong("auto_backup_at", 0L)
+        val now = System.currentTimeMillis()
+        if (now - last < 24L * 60 * 60 * 1000) return
+        val cm = a.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.activeNetwork ?: return
+        val caps = cm.getNetworkCapabilities(net) ?: return
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return
+        prefs.edit().putLong("auto_backup_at", now).apply()
+        Thread {
+            try {
+                BackupManager.export(a.application)
+            } catch (_: Exception) {
+            }
+        }.start()
     }
 }
 
