@@ -17,6 +17,13 @@ class ImfinixApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLogger.install(this)
+        // v3.1.0: aplica o tema "Vinil & Cafe" uma vez nesta atualizacao (aprovado pelo usuario);
+        // se ele trocar de paleta depois, a escolha dele vale (a flag nao deixa reaplicar).
+        val statePrefs = getSharedPreferences("imfinix_state", Context.MODE_PRIVATE)
+        if (!statePrefs.getBoolean("palette_v31_applied", false)) {
+            Theme.set(this, "rock")
+            statePrefs.edit().putBoolean("palette_v31_applied", true).apply()
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(a: Activity, s: Bundle?) {
                 // telas deslizam de baixo pra cima ao abrir
