@@ -98,8 +98,7 @@ object Ui {
         v.setOnTouchListener { view, ev ->
             when (ev.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
-                    view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(140).start()
-                    view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                    view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
                 }
                 android.view.MotionEvent.ACTION_UP ->
                     view.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(2f)).start()
@@ -107,7 +106,10 @@ object Ui {
             }
             false
         }
-        v.setOnClickListener { onClick() }
+        v.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            onClick()
+        }
     }
 
     fun animIn(v: View, index: Int) {
@@ -487,9 +489,11 @@ object Ui {
             b.background = cardBg(c, 26f)
             b.setTextColor(accent(c))
         }
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 50))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.bottomMargin = dp(c, 12)
         b.layoutParams = lp
+        b.minHeight = dp(c, 52)
+        b.setPadding(dp(c, 20), dp(c, 12), dp(c, 20), dp(c, 12))
         pressable(b, onClick)
         col.addView(b)
     }
@@ -594,7 +598,8 @@ object Ui {
         val c = col.context
         val t = TextView(c)
         t.text = text
-        t.textSize = 12f
+        t.textSize = 13f
+        t.setLineSpacing(0f, 1.2f)
         t.setTextColor(SUB)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.topMargin = dp(c, 4)
